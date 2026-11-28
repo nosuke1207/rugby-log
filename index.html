@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>筋トレ記録</title>
+<meta name="theme-color" content="#1D7A4E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="筋トレ記録">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* layout: 4 tabs (記録 / 出席 / ランキング / 自分), bottom nav on phone, single column up to 720px */
+:root{
+  color-scheme:light;
+  --bg:#F3F6F4; --surface:#FFFFFF; --fg:#13231B; --muted:#5A6B62; --line:#D6DFDA;
+  --accent:#1D7A4E; --accent-fg:#FFFFFF; --accent-soft:#DDEFE5; --warn:#B86E0A; --warn-soft:#FBEBCF;
+  --danger:#B3261E; --danger-soft:#F9DEDC; --me:#E9F4EE;
+  --font:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1613; --surface:#16211C; --fg:#E6F0EA; --muted:#93A69B; --line:#2A3B33;
+    --accent:#4DBF86; --accent-fg:#06180F; --accent-soft:#1D3A2C; --warn:#E5AA4C; --warn-soft:#3A2E14;
+    --danger:#F2867F; --danger-soft:#43211F; --me:#1B2D24; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1613; --surface:#16211C; --fg:#E6F0EA; --muted:#93A69B; --line:#2A3B33;
+  --accent:#4DBF86; --accent-fg:#06180F; --accent-soft:#1D3A2C; --warn:#E5AA4C; --warn-soft:#3A2E14;
+  --danger:#F2867F; --danger-soft:#43211F; --me:#1B2D24; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.6;
+  padding-block:env(safe-area-inset-top,0px) calc(76px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+.app{max-width:720px;margin:0 auto}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 8px}
+.top h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.02em}
+.who{font-size:13px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h2{font-size:16px;font-weight:700;margin:0 0 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.banner{border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:14px;background:var(--warn-soft);color:var(--fg);border:1px solid var(--warn)}
+.empty{color:var(--muted);font-size:14px;padding:6px 0;margin:0}
+.datebar{display:flex;align-items:center;gap:8px;margin:4px 0 14px}
+.datebar .d{flex:1;text-align:center;font-size:18px;font-weight:700}
+.datebar .d small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.ib{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:18px}
+.ib:disabled{opacity:.35;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:500}
+.exgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:560px){.exgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ex{min-height:56px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);text-align:left;font-size:15px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.ex[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);outline:2px solid var(--accent)}
+.ex small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.ex.add{border-style:dashed;color:var(--accent);text-align:center}
+.form{border:2px solid var(--accent)}
+.form h2{font-size:18px}
+.stp{margin:0 0 14px}
+.stp label{display:block;font-size:13px;color:var(--muted);margin:0 0 4px}
+.stp .row{display:flex;gap:6px;align-items:stretch}
+.stp .row button{flex:0 0 auto;min-width:46px;height:52px;padding:0 6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:500}
+.stp .row input{flex:1 1 0;min-width:0;height:52px;text-align:center;font-size:24px;font-weight:700;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.stp .unit{align-self:center;font-size:14px;color:var(--muted);flex:0 0 auto;width:34px}
+.memo{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:0 12px}
+.primary{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-fg);font-size:18px;font-weight:700}
+.primary:disabled{opacity:.5}
+.err{color:var(--danger);font-size:13px;min-height:20px;margin:6px 0 0}
+.last{font-size:13px;color:var(--muted);margin:0 0 12px}
+.entry{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.entry:first-of-type{border-top:0}
+.entry .t{flex:1;min-width:0}
+.entry .t b{display:block;font-weight:500;overflow-wrap:anywhere}
+.entry .t span{font-size:14px;color:var(--muted)}
+.del{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--muted)}
+.del.arm{background:var(--danger);border-color:var(--danger);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.pbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pb{border-radius:12px;padding:10px 12px;background:var(--accent-soft)}
+.pb b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.pb span{font-size:12px;color:var(--muted);display:block}
+select{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 12px;margin:0 0 12px}
+.chart{width:100%;max-width:520px;height:auto;display:block;margin:0 auto}
+.chart .ax{fill:var(--muted);font-size:11px;font-family:var(--font)}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .ln{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--surface);stroke:var(--accent);stroke-width:2.5}
+.chart .pt.best{fill:var(--warn);stroke:var(--warn)}
+.chart .vl{fill:var(--fg);font-size:11px;font-weight:700;font-family:var(--font)}
+.hist{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.hist th,.hist td{padding:6px 4px;border-top:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+.hist th{font-weight:500;color:var(--muted);font-size:12px}
+.field{margin:0 0 12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin:0 0 4px}
+.field input[type=text],.field input[type=password]{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 12px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:500;padding:0 6px}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.seg button.a[aria-pressed="true"]{background:var(--danger);border-color:var(--danger);color:#fff}
+.seg button.r[aria-pressed="true"]{background:var(--warn);border-color:var(--warn);color:#fff}
+.wk{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.wk:first-of-type{border-top:0}
+.wk.me,.bar.me{background:var(--me);margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px;border-radius:10px;border-top-color:transparent}
+.wk .nm{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:500;border-radius:6px;padding:0 6px;margin-left:6px;background:var(--accent-soft);color:var(--fg);vertical-align:1px}
+.tag.rank{background:var(--warn-soft)}
+.dots{display:flex;gap:4px}
+.dot{width:22px;height:26px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:10px;line-height:24px;text-align:center;color:var(--muted)}
+.dot.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
+.dot.obs{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:700}
+.dot.abs{background:var(--danger-soft);border-color:var(--danger);color:var(--danger);font-weight:700}
+.dot.today{outline:2px solid var(--warn);outline-offset:1px}
+.cnt{min-width:28px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.bar:first-of-type{border-top:0}
+.bar .rk{width:26px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700}
+.bar .rk.top3{color:var(--warn)}
+.bar .main{flex:1;min-width:0}
+.bar .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .track{height:8px;border-radius:4px;background:var(--bg);margin-top:4px}
+.bar .fill{height:8px;border-radius:4px;background:var(--accent)}
+.bar .val{text-align:right;font-variant-numeric:tabular-nums;max-width:48%}
+.bar .val b{display:block}
+.bar .val span{font-size:12px;color:var(--muted)}
+.feed{padding:10px 0;border-top:1px solid var(--line)}
+.feed:first-of-type{border-top:0}
+.feed .hd{font-weight:500}
+.feed .bd{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.alert{background:var(--warn-soft);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+details{margin:0 0 12px}
+details summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:14px;font-weight:500;color:var(--accent)}
+details ul{margin:4px 0 0;padding-left:20px;font-size:14px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.cal .h{font-size:11px;text-align:center;color:var(--muted)}
+.cal .c{height:36px;border-radius:8px;border:1px solid var(--line);font-size:13px;line-height:34px;text-align:center;background:var(--bg);font-variant-numeric:tabular-nums}
+.cal .c.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
+.cal .c.obs{background:var(--warn);border-color:var(--warn);color:#fff;font-weight:700}
+.cal .c.abs{background:var(--danger-soft);border-color:var(--danger);color:var(--danger);font-weight:700}
+.cal .c.today{outline:2px solid var(--warn);outline-offset:1px}
+.cal .c.none{border:0;background:transparent}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:4px}
+.mx{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.mx:first-of-type{border-top:0}
+.mx .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.ghost{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.install ol{margin:0;padding-left:20px}
+.install li{margin:0 0 4px}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:4px;background:var(--surface);border-top:1px solid var(--line);
+  padding:8px max(12px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.nav button{flex:1;max-width:200px;margin:0 auto;min-height:52px;padding:0 2px;border-radius:12px;border:0;background:transparent;font-size:14px;font-weight:500;color:var(--muted)}
+.nav button[aria-current="page"]{background:var(--accent-soft);color:var(--fg);font-weight:700}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:30;max-width:calc(100% - 32px);
+  background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:500;font-size:15px;text-align:center}
+.toast.pb{background:var(--warn);color:#fff}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.toast{animation:pop .2s ease-out}@keyframes pop{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}}
+.linkbtn{background:none;border:0;color:var(--accent);font-weight:500;min-height:44px;padding:0 8px;text-decoration:underline}
+.auth-sub{margin:0 0 14px;color:var(--muted);font-size:14px}
+[hidden]{display:none!important}
+.note{font-size:12px;color:var(--muted);margin:4px 0 0}
+
+</style>
+</head>
+<body>
+<div class="app" id="authwrap">
+  <header class="top"><h1>筋トレ記録</h1></header>
+  <div id="authbox"></div>
+</div>
+
+
+<div class="app" id="main" hidden>
+  <header class="top"><h1>筋トレ記録</h1><span class="who" id="who"></span></header>
+  <div id="banner"></div>
+
+  <section id="tab-log">
+    <div class="datebar" id="datebar"></div>
+    <div class="card" id="picker">
+      <h2>1. 種目をえらぶ</h2>
+      <div class="chips" id="cats"></div>
+      <div class="exgrid" id="exgrid"></div>
+      <div id="addex"></div>
+    </div>
+    <div id="formwrap"></div>
+    <div class="card" id="today"></div>
+    <div class="card" id="attrow"></div>
+  </section>
+
+  <section id="tab-att" hidden>
+    <div class="chips" id="attpos"></div>
+    <div class="chips" id="attper"></div>
+    <div class="card"><h2 id="atth">出席状況</h2><div id="attsum"></div><div id="attlist"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>出席</span><span><i style="background:var(--warn)"></i>見学</span><span><i style="background:var(--danger-soft);border:1px solid var(--danger)"></i>欠席</span></div></div>
+    <div class="card"><h2>みんなの最近の記録</h2><div id="feed"></div></div>
+  </section>
+
+  <section id="tab-rank" hidden>
+    <div class="chips" id="rkpos"></div>
+    <div class="chips" id="rkper"></div>
+    <div class="chips" id="rkmode"></div>
+    <div class="card"><h2 id="rkh">ランキング</h2><div id="rkinfo"></div><div id="rklist"></div></div>
+    <details class="card"><summary>ポイントと称号のルール</summary><div id="rules"></div></details>
+  </section>
+
+  <section id="tab-me" hidden>
+    <div class="stats" id="mystats"></div>
+    <div class="card"><h2>ポイントと称号</h2><div id="mypts"></div></div>
+    <div class="card"><h2>出席カレンダー</h2><div id="mycal"></div></div>
+    <div class="card"><h2>自己ベスト(推定1RM)</h2><div class="pbs" id="pbs"></div>
+      <p class="small muted" style="margin:10px 0 0">推定1RM = 重量 × (1 + 回数 ÷ 30)。1回だけ挙げられる重さの目安です。</p></div>
+    <div class="card"><h2>種目ごとの推移</h2><div id="trend"></div></div>
+    <div class="card"><h2>自分で追加した種目</h2><div id="mycustom"></div></div>
+    <div class="card"><h2>プロフィール</h2><div id="settings"></div></div>
+    <div class="card"><h2>アカウント</h2><div id="account"></div></div>
+    <div class="card install"><h2>スマホのホーム画面に追加</h2>
+      <p class="small muted" style="margin:0 0 8px">アプリのようにワンタップで開けます。</p>
+      <p class="small" style="margin:0 0 4px"><b>iPhone(Safari)</b></p>
+      <ol class="small"><li>Safari で開き、画面下の共有ボタン(四角に上矢印)をタップ</li><li>「ホーム画面に追加」をタップ</li></ol>
+      <p class="small" style="margin:10px 0 4px"><b>Android(Chrome)</b></p>
+      <ol class="small"><li>右上のメニュー(縦の3点)をタップ</li><li>「ホーム画面に追加」または「アプリをインストール」をタップ</li></ol>
+    </div>
+  </section>
+</div>
+
+<nav class="nav" id="nav" aria-label="メニュー" hidden>
+  <button type="button" data-tab="log" aria-current="page">記録</button>
+  <button type="button" data-tab="att">出席</button>
+  <button type="button" data-tab="rank">ランキング</button>
+  <button type="button" data-tab="me">自分</button>
+</nav>
+<div id="toastbox" role="status" aria-live="polite"></div>
+
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="backend-firebase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

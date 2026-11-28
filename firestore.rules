@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    // 自分のデータがある人だけが「部員」
+    function isMember() {
+      return signedIn() && exists(/databases/$(database)/documents/logs/$(request.auth.uid));
+    }
+    // 管理画面で設定した「合言葉」(アプリからは読めません)
+    function clubCode() {
+      return get(/databases/$(database)/documents/config/club).data.code;
+    }
+    function validProfile(d) {
+      return d.nick is string && d.nick.size() > 0 && d.nick.size() <= 12;
+    }
+
+    match /logs/{uid} {
+      allow read: if isMember();
+      // 作れるのは自分のデータだけ。合言葉が合わないと作れない
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.code == clubCode()
+                    && validProfile(request.resource.data);
+      // 直せるのは自分のデータだけ
+      allow update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // それ以外はすべて禁止(合言葉の設定も、管理画面からだけ)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
